@@ -65,8 +65,8 @@ export const purchasePlan = async (req, res) => {
             line_items: [
                 {
                 price_data: {
-                    currency: "usd",
-                    unit_amount: plan.price * 100,
+                    currency: "inr",
+                    unit_amount: plan.price * 10,
                     product_data: {
                         name: plan.name
                     }
