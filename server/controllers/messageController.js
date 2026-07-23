@@ -17,28 +17,34 @@ export const textMessageController = async (req, res) => {
         const {chatId, prompt} = req.body
 
         const chat = await Chat.findOne({userId, _id: chatId})
-        chat.messages.push({role: "user", content: prompt, timestamp: Date.now(),
-        isImage: false})
+        if(!chat){
+            return res.json({success: false, message: "Chat not found"})
+        }
+
+        chat.messages.push({role: "user", content: prompt, timestamp: Date.now(), isImage: false})
 
         const {choices} = await openai.chat.completions.create({
-        model: "gemini-2.0-flash",
-        messages: [
-            {
-                role: "user",
-                content: prompt,
-            },
-        ],
-    });
+            model: "gemini-3.5-flash",
+            messages: [
+                {
+                    role: "user",
+                    content: prompt,
+                },
+            ],
+        });
 
-    const reply = {...choices[0].message, timestamp: Date.now(), isImage: false}
-    
-    res.json({success: true, reply})
+        const reply = {...choices[0].message, timestamp: Date.now(), isImage: false}
 
-    chat.messages.push(reply)
-    await chat.save()
-    await User.updateOne({_id: userId}, {$inc: {credits: -1}})
-    // res.json({success: true, reply})
-    
+        chat.messages.push(reply)
+
+        // Save before responding so the client only ever sees success once the
+        // message is actually persisted (and a save failure is reported back
+        // instead of happening silently after the response was already sent).
+        await chat.save()
+        await User.updateOne({_id: userId}, {$inc: {credits: -1}})
+
+        res.json({success: true, reply})
+
     } catch (error) {
         res.json({success: false, message: error.message})
     }
@@ -53,13 +59,17 @@ export const imageMessageController = async (req, res) => {
             return res.json({success:false, message: "You don't have enough credits to use this feature"})
         }
         const {prompt, chatId, isPublished} = req.body
+
         // Find chat
         const chat = await Chat.findOne({userId, _id: chatId})
+        if(!chat){
+            return res.json({success: false, message: "Chat not found"})
+        }
 
         // Push user message
         chat.messages.push({
-            role: "user", 
-            content: prompt, 
+            role: "user",
+            content: prompt,
             timestamp: Date.now(),
             isImage: false});
 
@@ -83,20 +93,20 @@ export const imageMessageController = async (req, res) => {
         })
 
         const reply = {
-            role: "assistant", 
+            role: "assistant",
             content: uploadResponse.url,
-            timestamp: Date.now(), 
+            timestamp: Date.now(),
             isImage: true,
             isPublished}
-        res.json({success: true, reply})
 
         chat.messages.push(reply)
-        await chat.save()
 
+        await chat.save()
         await User.updateOne({_id: userId}, {$inc: {credits: -2}})
+
+        res.json({success: true, reply})
 
     } catch (error) {
         res.json({success: false, message:error.message});
     }
 }
-

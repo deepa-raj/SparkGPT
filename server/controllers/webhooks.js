@@ -38,7 +38,6 @@ export const stripeWebhooks = async (request, response) => {
                 }
                 break;
             }
-                break;
             default:
                 console.log("unhandled event type: ", event.type)
                 break;

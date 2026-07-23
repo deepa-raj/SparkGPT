@@ -36,6 +36,13 @@ app.use("/api/credit", creditRouter)
 
 const PORT = process.env.PORT || 3000
 
-app.listen(PORT, ()=>{
-    console.log(`Server is running on port ${PORT}`)
-})
+// Vercel imports this file and calls the exported handler directly for
+// each request — it does not run app.listen(). Only start a real listener
+// when running locally (e.g. `npm run server`) or on a traditional host.
+if (!process.env.VERCEL) {
+    app.listen(PORT, ()=>{
+        console.log(`Server is running on port ${PORT}`)
+    })
+}
+
+export default app
